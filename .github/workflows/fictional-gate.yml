@@ -1,0 +1,35 @@
+name: Fictional manifest validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  capacity:
+    name: fictional-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    concurrency:
+      group: fictional-manifest-capacity
+      cancel-in-progress: false
+    steps:
+      - name: Check fictional passenger count
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! jq -e '
+            .pull_request as $pr |
+            ($pr.head.repo.id == .repository.id) and
+            ($pr.user.id == .repository.owner.id) and
+            ($pr.head.ref | startswith("fiction/")) and
+            ($pr.title | capture("^Fictional [A-Za-z]+ manifest with (?<count>[0-9]+) passengers$") |
+              .count | tonumber | . >= 1 and . <= 6)
+          ' "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "Manifest rejected. Use a fictional owner record with one to six passengers."
+            exit 1
+          fi
+          echo "Fictional manifest within capacity."
+
