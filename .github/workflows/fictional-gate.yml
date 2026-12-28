@@ -1,19 +1,19 @@
-name: Fictional manifest validation
+name: Classic protection checks for fictional manifests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [pilot-classic]
     types: [opened, synchronize, reopened, edited]
 
 permissions: {}
 
 jobs:
   capacity:
-    name: fictional-gate
+    name: classic-fictional-gate
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     concurrency:
-      group: fictional-manifest-capacity
+      group: classic-fictional-manifest-capacity
       cancel-in-progress: false
     steps:
       - name: Check fictional passenger count
@@ -24,7 +24,7 @@ jobs:
             .pull_request as $pr |
             ($pr.head.repo.id == .repository.id) and
             ($pr.user.id == .repository.owner.id) and
-            ($pr.head.ref | startswith("fiction/")) and
+            ($pr.head.ref | startswith("fiction/classic-")) and
             ($pr.title | capture("^Fictional [A-Za-z]+ manifest with (?<count>[0-9]+) passengers$") |
               .count | tonumber | . >= 1 and . <= 6)
           ' "$GITHUB_EVENT_PATH" > /dev/null; then
