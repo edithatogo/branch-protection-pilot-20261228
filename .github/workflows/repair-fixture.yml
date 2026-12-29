@@ -1,0 +1,51 @@
+name: Fictional repair behavior
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fictional-repair-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  behavior:
+    name: fictional-repair-behavior
+    if: >-
+      ${{ github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.id == github.event.repository.id &&
+           github.event.pull_request.user.id == github.event.repository.owner.id &&
+           startsWith(github.event.pull_request.head.ref, 'fiction/')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the repository behavior contract
+        run: python3 -I -B -m unittest discover -s tests -p 'test_repair_fixture.py' -v
+      - name: Check the authored fixture and retain source identities
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > "$RUNNER_TEMP/fixture-source-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/fixture-source-tree.txt"
+          python3 -I -B scripts/check_repair_fixture.py > "$RUNNER_TEMP/fictional-repair.json"
+      - name: Retain the original behavior result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fictional-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fictional-repair.json
+            ${{ runner.temp }}/fixture-source-commit.txt
+            ${{ runner.temp }}/fixture-source-tree.txt
+          if-no-files-found: error
+          retention-days: 7
