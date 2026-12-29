@@ -128,7 +128,8 @@ class RouteBoardingTests(unittest.TestCase):
 
     def test_repository_route_is_an_actual_consumer_input(self):
         raw = (ROOT / "routes/aurora.json").read_bytes()
-        self.assertEqual(BOARDING.board(raw)["boarded_passengers"], self.value["passengers"])
+        configured_passengers = json.loads(raw)["passengers"]
+        self.assertEqual(BOARDING.board(raw)["boarded_passengers"], configured_passengers)
         self.assertEqual(CHECKER.verify_candidate(
             "tree", {}, lambda path: (ROOT / path).read_bytes()),
             {"fictional-route-behavior": True})
