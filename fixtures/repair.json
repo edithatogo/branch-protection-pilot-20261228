@@ -1,0 +1,6 @@
+{
+  "route": "Aurora",
+  "passengers": ["fiction-A", "fiction-B", "fiction-C"],
+  "capacity": 6,
+  "steps": ["count", "capacity", "board"]
+}
